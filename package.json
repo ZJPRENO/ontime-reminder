@@ -2,7 +2,7 @@
   "name": "mac-reminder-app",
   "productName": "OnTime Reminder",
   "version": "1.0.0",
-  "description": "A lightweight desktop reminder application for macOS",
+  "description": "A lightweight Electron desktop reminder application for macOS, Windows and Linux",
   "main": "main.js",
   "scripts": {
     "generate-icon": "electron scripts/generate-icon.js",

@@ -1,6 +1,6 @@
 # OnTime Reminder
 
-一个跑在 macOS 上的桌面提醒工具，用 Electron 写的。窗口关掉后退到托盘，到点弹窗提醒；数据只保存在本机，不需要登录，也不联网。
+一个用 Electron 写的桌面提醒工具，源码可在 macOS、Windows、Linux 上运行。数据只保存在本机，不需要登录，也不联网。当前仓库只配置了 macOS dmg 打包；其他平台可以先 `npm start` 直接运行，打包配置需要按平台补。
 
 ## 功能
 
@@ -9,7 +9,7 @@
 - 到点弹窗可完成、稍后 15 分钟、跳过本次。间隔型提醒只能在弹窗里打卡，列表里不提供手动加次数。
 - 内置上班、下班提醒，时间跟随设置里的上下班时间。
 - 默认只在上班时段提醒（09:00–18:00），下班时段到点不弹窗、不计数，上班后自动恢复。可关闭。
-- 普通窗口和悬浮窗两种模式，窗口尺寸分别记忆；布局按宽度自适应。
+- 普通窗口和悬浮窗两种模式，窗口尺寸分别记忆；布局按宽度自适应，全屏/大屏下改为提醒列表、今日节奏站、设置三栏。
 - 五套皮肤：极光、霓虹、深空、薄暮、森屿。
 - 全屏专注提醒：到点覆盖主屏，锁定倒计时结束后才能点「完成并解锁」。锁定秒数可改，设置里可预览。
 - 每日战报：默认 20:00 汇总当天进度，可关闭或改时间。
@@ -37,6 +37,10 @@
 
 ![新建提醒](docs/screenshots/04-create.png)
 
+全屏/大屏：提醒列表、今日节奏站、设置三栏并排，面板高度铺满窗口。
+
+![宽屏布局](docs/screenshots/05-wide.png)
+
 ## 运行
 
 需要 Node.js 和 npm。
@@ -54,11 +58,19 @@ npm start
 npm run build:mac
 ```
 
-产物在 `dist/`。当前 `package.json` 里 `identity: null`，打出来的 dmg 没有签名；对外分发前需要配置开发者签名和公证。图标可以用 `npm run generate-icon` 重新生成。
+产物在 `dist/`。当前 `package.json` 的 `build.mac` 只配置了 dmg，且 `identity: null`，打出来的包没有签名；对外分发前需要配置开发者签名和公证。图标可以用 `npm run generate-icon` 重新生成。
+
+Windows / Linux 暂无打包脚本。需要的话在 `build` 下补 `win` / `linux` target 与对应图标（`assets/` 目前只有 icns/svg/png），再用 `electron-builder --win` 或 `--linux` 构建。
 
 ## 数据
 
-数据放在 `~/Library/Application Support/OnTime Reminder/`：
+数据放在 Electron 的 `userData` 目录里：
+
+- macOS：`~/Library/Application Support/OnTime Reminder/`
+- Windows：`%APPDATA%\OnTime Reminder\`
+- Linux：`~/.config/OnTime Reminder/`
+
+目录里有两个文件：
 
 - `reminders.json`：提醒条目和设置。
 - `events.json`：事件流水，保留 90 天。战报看板、等级、连续打卡和徽章都从这个文件算。

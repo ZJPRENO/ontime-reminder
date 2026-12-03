@@ -2425,6 +2425,91 @@ body[data-skin="forest"] {
   }
 }
 
+/* 中大屏：放宽容器，让两栏内容不必挤在 1120px 内 */
+@media (min-width: 1200px) {
+  .app-shell {
+    max-width: 1440px;
+  }
+}
+
+/*
+ * 大屏/全屏三栏：提醒列表、今日节奏站、设置并排。
+ * 用 display: contents 把右栏两个子节点提升为 app-shell 的网格项，
+ * 避免再套一层容器造成宽度浪费。
+ */
+@media (min-width: 1600px) {
+  .app-shell {
+    grid-template-columns: minmax(620px, 1.25fr) minmax(380px, 0.85fr) minmax(380px, 0.85fr);
+    grid-template-rows: minmax(0, 1fr);
+    max-width: 1760px;
+    min-height: calc(100vh - var(--titlebar-height) - var(--space-6));
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  .layout-primary {
+    grid-column: 1;
+    grid-row: 1;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .layout-secondary {
+    display: contents;
+  }
+
+  .layout-secondary > .summary-card,
+  .layout-secondary > .settings-panel {
+    position: static;
+    align-self: stretch;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+  }
+
+  .layout-secondary > .summary-card {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .layout-secondary > .summary-card .heatmap {
+    margin-top: auto;
+  }
+
+  .layout-secondary > .settings-panel {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .layout-secondary > .settings-panel[open] .settings-body {
+    height: calc(100% - 44px);
+    display: flex;
+    flex-direction: column;
+    align-content: start;
+  }
+
+  .layout-secondary > .settings-panel .settings-save {
+    margin-top: auto;
+  }
+
+  .reminder-list {
+    max-width: none;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px var(--space-4);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
 /* ==========================================================================
    上班状态：Hero 状态胶囊 + 下班暂停横幅 + 行级提示
    ========================================================================== */

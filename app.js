@@ -83,6 +83,7 @@ async function initApp() {
   reminders = await window.reminderAPI.listReminders();
   settings = await window.reminderAPI.getSettings();
   await fillSettings();
+  syncWideSettingsPanel();
   applySkin(settings.skin);
   await refreshSchedule();
   await refreshStats();
@@ -166,6 +167,19 @@ function renderAll() {
   renderReminders();
   renderSummary();
   renderWorkStatus();
+}
+
+let wideSettingsSynced = false;
+
+/**
+ * 宽屏首次进入时展开设置面板，让三栏都有内容；只自动展开一次，用户之后可自行收起。
+ */
+function syncWideSettingsPanel() {
+  if (wideSettingsSynced || window.innerWidth < 1600) return;
+  const panel = document.querySelector('.settings-panel');
+  if (!panel) return;
+  panel.open = true;
+  wideSettingsSynced = true;
 }
 
 /**
@@ -255,6 +269,8 @@ function bindEvents() {
     /* 容器类名是 .row-side（旧名 .row-actions 已不存在），此前类名对不上导致菜单开了立刻被关 */
     if (!event.target.closest('.row-side')) closeAllRowMenus();
   });
+
+  window.addEventListener('resize', syncWideSettingsPanel);
 
   /* Esc 关闭弹窗 / 收起菜单；⌘Enter 保存表单 */
   document.addEventListener('keydown', (event) => {

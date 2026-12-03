@@ -15,7 +15,13 @@
 
 ## 数据与事件
 
-用户数据目录固定在 `~/Library/Application Support/OnTime Reminder/`：
+用户数据目录由 Electron 的 `app.getPath('userData')` 给出，按平台自动解析：
+
+- macOS：`~/Library/Application Support/OnTime Reminder/`
+- Windows：`%APPDATA%\OnTime Reminder\`
+- Linux：`~/.config/OnTime Reminder/`
+
+目录里固定有两个文件：
 
 - `reminders.json`：提醒条目 + 设置 + 窗口尺寸。
 - `events.json`：按日期分桶的事件流水，保留 90 天。
@@ -42,7 +48,15 @@
 
 ## 窗口与皮肤
 
-窗口分普通窗口和悬浮窗，尺寸分别记在 `settings.windowSizes` 里，退出前会写回设置。布局按宽度分三档：≤520 单列、521–899 标准、≥900 左右两列。`--ring-size` 和 `--font-display` 用 `clamp()` 跟随窗口缩放。
+窗口分普通窗口和悬浮窗，尺寸分别记在 `settings.windowSizes` 里，退出前会写回设置。布局按宽度分档：
+
+- ≤520：单列，列表行改为紧凑排布。
+- 521–899：单列，内容弹性铺开。
+- 900–1199：左右两列，左提醒、右节奏站 + 设置。
+- 1200–1599：两列加宽，容器上限放宽到 1440px。
+- ≥1600：三栏，提醒列表 / 今日节奏站 / 设置并排；右栏用 `display: contents` 让两张卡片直接成为网格项，避免全屏时内容挤在中间。三栏等高铺满窗口，提醒列表与两张卡片各自滚动；首次进入宽屏会自动展开设置面板（`syncWideSettingsPanel`），用户收起后不再自动展开。
+
+`--ring-size` 和 `--font-display` 用 `clamp()` 跟随窗口缩放。
 
 皮肤共 5 套：`aurora`、`neon`、`deepspace`、`dusk`、`forest`。主进程和渲染层各有一份白名单，新增皮肤时要同时改两处，否则会被过滤回默认。
 
@@ -71,6 +85,15 @@
 | `hideWindow` | `window:hide` | 收起到托盘 |
 
 主进程会主动推送 `reminders:changed`、`reminders:due`、`daily:digest`、`reminders:focus-completed`，页面收到后刷新对应区域。
+
+## 平台差异
+
+源码没有绑定 macOS API：托盘、通知、系统暗色、休眠唤醒都用 Electron 跨平台能力。数据路径由 `app.getPath('userData')` 解析。
+
+- macOS：Dock 图标、登录项、关闭窗口后从托盘恢复都可用。
+- Windows / Linux：`npm start` 可直接跑；登录启动依赖 `app.setLoginItemSettings`，行为以系统为准；没有 Dock 逻辑。窗口全部关闭时非 macOS 会直接退出，不会像 macOS 那样保留托盘常驻。
+- 打包配置目前只有 `build.mac`，`target: dmg`。要发 Windows / Linux 包，需要补 target、图标和系统签名。
+- 内置图标已有 icns/svg/png，Windows 通常还需要 ico。
 
 ## 已知边界
 
