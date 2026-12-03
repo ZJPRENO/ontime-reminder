@@ -1,0 +1,48 @@
+{
+  "name": "mac-reminder-app",
+  "productName": "OnTime Reminder",
+  "version": "1.0.0",
+  "description": "A lightweight desktop reminder application for macOS",
+  "main": "main.js",
+  "scripts": {
+    "generate-icon": "electron scripts/generate-icon.js",
+    "start": "node scripts/start.js",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac"
+  },
+  "keywords": [
+    "reminder",
+    "macOS",
+    "desktop"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.example.mac-reminder-app",
+    "productName": "OnTime Reminder",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "app.js",
+      "style.css",
+      "assets/**",
+      "package.json",
+      "!dist/**",
+      "!.dev-app/**",
+      "!scripts/**"
+    ],
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns",
+      "identity": null
+    }
+  },
+  "dependencies": {
+    "sharp": "^0.34.5"
+  }
+}

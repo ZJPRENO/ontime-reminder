@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B4A" />
+      <stop offset="100%" stop-color="#C4451F" />
+    </linearGradient>
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE083" />
+      <stop offset="100%" stop-color="#FFB347" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(96 96) scale(0.8125)">
+  <rect width="1024" height="1024" rx="225" fill="url(#bgGrad)" />
+
+  <circle cx="512" cy="480" r="310"
+          stroke="#FFFFFF" stroke-opacity="0.55"
+          stroke-width="32" fill="none"
+          stroke-dasharray="380 1400"
+          stroke-linecap="round"
+          transform="rotate(-90 512 480)" />
+
+  <circle cx="512" cy="470" r="240"
+          stroke="#FFFFFF" stroke-width="40" fill="none" />
+
+  <rect x="472" y="198" width="80" height="80" rx="32"
+        fill="#FFFFFF" />
+
+  <path d="M 288 550 Q 512 660 736 550"
+        stroke="#FFFFFF" stroke-width="36"
+        stroke-linecap="round" fill="none" />
+
+  <g transform="translate(512, 570) scale(1.2)">
+    <polygon points="0,-65 15.4,-20.1 62.4,-20.1 24.3,6.2 38.3,50.2 0,25.5 -38.3,50.2 -24.3,6.2 -62.4,-20.1 -15.4,-20.1"
+             fill="url(#starGrad)" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round" />
+  </g>
+
+  <circle cx="512" cy="420" r="16" fill="#FFFFFF" fill-opacity="0.75" />
+  <circle cx="512" cy="490" r="16" fill="#FFFFFF" fill-opacity="0.75" />
+  <circle cx="512" cy="560" r="16" fill="#FFFFFF" fill-opacity="0.75" />
+  </g>
+</svg>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专注提醒</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ring-a: #7c6cff;
+      --ring-b: #35d2ff;
+      --text: #f4f6ff;
+      --muted: #a8b0d0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      color: var(--text);
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(124, 108, 255, 0.26), transparent 42%),
+        radial-gradient(circle at 82% 78%, rgba(53, 210, 255, 0.2), transparent 44%),
+        linear-gradient(140deg, #060a17 0%, #0b1024 55%, #050914 100%);
+    }
+
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .halo {
+      position: absolute;
+      width: 640px;
+      height: 640px;
+      border-radius: 50%;
+      border: 1px solid rgba(124, 108, 255, 0.18);
+      box-shadow: 0 0 90px rgba(124, 108, 255, 0.12) inset;
+      animation: breathe 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.92); opacity: 0.5; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    .focus-card {
+      position: relative;
+      width: min(580px, 88vw);
+      padding: 40px 44px 34px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 30px;
+      background: linear-gradient(160deg, rgba(23, 29, 56, 0.96), rgba(11, 15, 34, 0.98));
+      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(124, 108, 255, 0.12) inset;
+      text-align: center;
+      user-select: none;
+    }
+
+    .kicker {
+      margin: 0 0 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #9ad9ff;
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 46px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .desc {
+      margin: 0 auto 28px;
+      max-width: 420px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 174px;
+      height: 174px;
+      margin: 0 auto 20px;
+    }
+
+    .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+
+    .ring-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 7; }
+
+    .ring-value {
+      fill: none;
+      stroke: url(#focusGradient);
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 502.65;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.9s linear;
+    }
+
+    .ring-number {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      font-size: 54px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+    }
+
+    .ring-number small {
+      display: block;
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .status {
+      min-height: 22px;
+      margin: 0 0 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .complete-btn {
+      width: 100%;
+      padding: 15px 20px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(120deg, var(--ring-a), var(--ring-b));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .complete-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+
+    .complete-btn:disabled {
+      background: rgba(255, 255, 255, 0.09);
+      color: rgba(255, 255, 255, 0.38);
+      cursor: not-allowed;
+    }
+
+    .foot {
+      margin-top: 18px;
+      font-size: 11px;
+      line-height: 1.7;
+      color: rgba(168, 176, 208, 0.7);
+    }
+
+    .badge {
+      display: none;
+      margin-bottom: 12px;
+      padding: 4px 12px;
+      border: 1px solid rgba(255, 200, 100, 0.35);
+      border-radius: 999px;
+      color: #ffd48a;
+      font-size: 11px;
+    }
+
+    .is-preview .badge { display: inline-block; }
+    .is-unlocked .ring-number { color: #9ad9ff; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .halo { animation: none; }
+      .ring-value { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="halo" aria-hidden="true"></div>
+
+  <main id="card" class="focus-card">
+    <span class="badge">预览模式 · 不写入打卡</span>
+    <p class="kicker">⏰ 提醒时间到 · 专注锁定</p>
+    <h1 id="focusTitle" class="title">事件提醒</h1>
+    <p id="focusDesc" class="desc">该处理这件事了</p>
+
+    <div class="ring-wrap">
+      <svg viewBox="0 0 180 180" aria-hidden="true">
+        <defs>
+          <linearGradient id="focusGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7c6cff"></stop>
+            <stop offset="100%" stop-color="#35d2ff"></stop>
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="90" cy="90" r="80"></circle>
+        <circle id="ringValue" class="ring-value" cx="90" cy="90" r="80"></circle>
+      </svg>
+      <div class="ring-number"><span id="countNumber">10</span><small>秒后解锁</small></div>
+    </div>
+
+    <p id="status" class="status">锁定中，完成后才能回到桌面</p>
+    <button id="completeBtn" class="complete-btn" type="button" disabled>锁定中…</button>
+
+    <div class="foot">
+      <div id="queueText">按住 Esc 3 秒可临时退出（不计入完成）</div>
+    </div>
+  </main>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 80;
+    const card = document.getElementById('card');
+    const title = document.getElementById('focusTitle');
+    const desc = document.getElementById('focusDesc');
+    const count = document.getElementById('countNumber');
+    const status = document.getElementById('status');
+    const button = document.getElementById('completeBtn');
+    const queueText = document.getElementById('queueText');
+    const ring = document.getElementById('ringValue');
+
+    let countdownTimer = null;
+    let escTimer = null;
+    let unlocked = false;
+
+    ring.style.strokeDasharray = String(CIRCUMFERENCE);
+
+    function paintCountdown(left, total) {
+      count.textContent = String(left);
+      const ratio = total > 0 ? left / total : 0;
+      ring.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - ratio));
+    }
+
+    function render(payload) {
+      card.classList.toggle('is-preview', Boolean(payload.preview));
+      card.classList.remove('is-unlocked');
+      title.textContent = payload.name || '事件提醒';
+      desc.textContent = payload.description || '该处理这件事了';
+      button.disabled = true;
+      button.textContent = '锁定中…';
+      unlocked = false;
+
+      const remaining = Number(payload.remaining || 0);
+      const holdTip = '按住 Esc 3 秒可临时退出（不计入完成）';
+      queueText.textContent = remaining > 0 ? `${holdTip} · 还有 ${remaining} 条待处理` : holdTip;
+    }
+
+    window.focusAPI.onShow((payload) => {
+      clearInterval(countdownTimer);
+      render(payload);
+
+      const total = Math.max(1, Number(payload.lockSeconds) || 10);
+      let left = total;
+      paintCountdown(left, total);
+      status.textContent = `锁定中，${total} 秒后可完成`;
+
+      countdownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(countdownTimer);
+          paintCountdown(0, total);
+          unlocked = true;
+          card.classList.add('is-unlocked');
+          button.disabled = false;
+          button.textContent = payload.preview ? '完成并退出预览' : '完成并解锁';
+          status.textContent = '锁定结束，点击完成打卡';
+          return;
+        }
+        paintCountdown(left, total);
+      }, 1000);
+    });
+
+    button.addEventListener('click', async () => {
+      if (!unlocked) return;
+      button.disabled = true;
+      await window.focusAPI.complete();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || escTimer) return;
+      queueText.textContent = '继续按住 Esc 退出…';
+      escTimer = setTimeout(async () => {
+        escTimer = null;
+        await window.focusAPI.dismiss();
+      }, 3000);
+    });
+
+    document.addEventListener('keyup', (event) => {
+      if (event.key === 'Escape' && escTimer) {
+        clearTimeout(escTimer);
+        escTimer = null;
+        queueText.textContent = '已取消退出';
+      }
+    });
+  </script>
+</body>
+</html>

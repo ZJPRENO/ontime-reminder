@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OnTime Reminder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-skin="aurora">
+  <!-- 极光背景层：用径向渐变自身软边，避免全屏 filter: blur 的合成开销 -->
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora-blob blob-a"></span>
+    <span class="aurora-blob blob-b"></span>
+    <span class="aurora-blob blob-c"></span>
+  </div>
+
+  <!-- 自定义标题栏：仅作为窗口拖拽区；悬浮窗模式下额外提供收起与切回标准窗入口 -->
+  <div class="titlebar">
+    <div class="titlebar-actions">
+      <button id="hideWindowBtn" type="button" class="titlebar-btn">收起</button>
+      <button id="toStandardModeBtn" type="button" class="titlebar-btn">标准窗</button>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <div class="layout-column layout-primary">
+    <!-- Hero：左侧进度环 + 右侧标题/渐变大号倒计时/今日进度条 -->
+    <section id="hero" class="hero" aria-label="下一次提醒">
+      <div class="hero-left">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#34a0ff" />
+              <stop offset="100%" stop-color="#a06bff" />
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="52" pathLength="100" />
+          <circle id="heroRing" class="ring-value" cx="60" cy="60" r="52" pathLength="100" />
+          <!-- 内环：今日目标完成度 -->
+          <circle class="ring-inner-track" cx="60" cy="60" r="40" pathLength="100" />
+          <circle id="heroInnerRing" class="ring-inner-value" cx="60" cy="60" r="40" pathLength="100" />
+        </svg>
+        <div class="ring-center">
+          <span id="heroRingTime" class="ring-time">--:--</span>
+          <span id="heroRingDay" class="ring-day">暂无</span>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-eyebrow-row">
+          <p class="hero-eyebrow">下一次提醒</p>
+          <span id="workStatusChip" class="work-status-chip is-working" aria-live="polite"><i class="chip-dot" aria-hidden="true"></i><span class="chip-text">上班中</span></span>
+        </div>
+        <h2 id="heroTitle" class="hero-title">还没有提醒</h2>
+
+        <div id="heroCountdown" class="countdown" aria-live="off">
+          <span id="cdHours" class="cd-unit">00</span><span class="cd-sep">:</span><span id="cdMinutes" class="cd-unit">00</span><span class="cd-sep">:</span><span class="cd-seconds"><span id="cdSecTens" class="cd-sec">0</span><span id="cdSecUnits" class="cd-sec">0</span></span>
+        </div>
+
+        <div class="hero-progress" aria-hidden="true">
+          <span id="heroProgress" class="hero-progress-fill"></span>
+        </div>
+
+        <div class="hero-foot">
+          <span id="heroSub" class="hero-sub">添加一个提醒开始</span>
+          <span id="heroProgressText" class="hero-progress-text">今日 0%</span>
+          <button id="addReminderBtn" type="button" class="btn btn-primary hero-add">＋ 新提醒</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下班休息横幅：开启「仅在上班时间提醒」且当前为下班时段时显示 -->
+    <div id="offworkBanner" class="offwork-banner" hidden></div>
+
+    <!-- 筛选：分段控件 + 数量；右侧入口打开逐日战报看板 -->
+    <div class="list-toolbar">
+      <nav id="filterTabs" class="segmented" role="tablist" aria-label="提醒筛选">
+        <button class="segment active" type="button" data-filter="all" role="tab" aria-selected="true">
+          全部<span class="segment-count" data-count="all">0</span>
+        </button>
+        <button class="segment" type="button" data-filter="pending" role="tab" aria-selected="false">
+          待处理<span class="segment-count" data-count="pending">0</span>
+        </button>
+        <button class="segment" type="button" data-filter="ended" role="tab" aria-selected="false">
+          已结束<span class="segment-count" data-count="ended">0</span>
+        </button>
+      </nav>
+      <button id="openHistoryBtn" class="btn btn-secondary history-open" type="button">📊 战报看板</button>
+    </div>
+
+    <!-- 提醒列表：按 今天/明天/之后/已暂停/已结束 分组渲染 -->
+    <section id="reminderList" class="reminder-list" aria-live="polite"></section>
+    </div>
+
+    <div class="layout-column layout-secondary">
+    <!-- 今日节奏站：等级进度 + 每日挑战 + 完成率 + 成就与热力图 -->
+    <section id="summaryCard" class="summary-card" aria-label="今日节奏站" hidden>
+      <div class="summary-head">
+        <h3 class="summary-title">今日节奏站</h3>
+        <span id="summaryStatus" class="summary-status">刚刚开始</span>
+      </div>
+      <div class="mission-row">
+        <span id="levelChip" class="level-chip">Lv.1</span>
+        <span id="levelTitle" class="level-title">启程</span>
+        <div class="xp-track" aria-hidden="true"><span id="xpFill" class="xp-fill"></span></div>
+        <span id="xpText" class="xp-text">0 / 100 XP</span>
+        <span id="streakChip" class="streak-chip">🔥 0 天</span>
+      </div>
+      <p id="levelHint" class="level-hint">打卡每次 +10 XP，提醒触发 +2 XP，每日挑战 +20 XP；每 100 XP 升 1 级。</p>
+      <div id="dailyChallenge" class="daily-challenge" hidden>
+        <span class="challenge-icon" aria-hidden="true">🎯</span>
+        <div class="challenge-main">
+          <div class="challenge-head"><strong>今日挑战</strong><span id="challengeTitle">—</span></div>
+          <div class="challenge-track" aria-hidden="true"><span id="challengeFill" class="challenge-fill"></span></div>
+        </div>
+        <span id="challengeProgress" class="challenge-progress">0/0</span>
+      </div>
+      <div class="summary-rate">
+        <span id="summaryRate" class="summary-rate-value">—</span>
+        <span id="summaryRateLabel" class="summary-rate-label">今天还没有提醒</span>
+        <div class="summary-rate-bar" aria-hidden="true">
+          <span id="summaryRateBar" class="summary-rate-fill"></span>
+        </div>
+      </div>
+      <dl class="summary-stats">
+        <div>
+          <dt>今日已完成</dt>
+          <dd id="summaryDone">0</dd>
+        </div>
+        <div>
+          <dt>今日提醒</dt>
+          <dd id="summaryTriggered">0</dd>
+        </div>
+        <div>
+          <dt>明天第一件</dt>
+          <dd id="summaryTomorrow">—</dd>
+        </div>
+      </dl>
+      <div id="badgeStrip" class="badge-strip" aria-label="成就徽章"></div>
+      <div id="heatmap" class="heatmap" aria-label="最近 7 天打卡"></div>
+    </section>
+
+    <!-- 设置：上下班时间、窗口模式、开机启动 -->
+    <details class="panel settings-panel">
+      <summary>
+        <span class="summary-title">设置</span>
+        <span class="summary-sub">上下班时间、每日战报、窗口模式</span>
+        <span class="summary-chevron" aria-hidden="true"></span>
+      </summary>
+      <form id="settingsForm" class="settings-body">
+        <div class="settings-grid">
+          <label class="field">
+            <span class="field-label">上班</span>
+            <input id="workStartTime" type="time">
+          </label>
+          <label class="field">
+            <span class="field-label">下班</span>
+            <input id="workEndTime" type="time">
+          </label>
+          <label class="field">
+            <span class="field-label">窗口</span>
+            <select id="windowMode">
+              <option value="standard">普通窗口</option>
+              <option value="floating">悬浮窗</option>
+            </select>
+          </label>
+        </div>
+        <label class="switch-row">
+          <input id="workHoursOnly" type="checkbox">
+          <span>仅在上班时间提醒事件<small>下班后到点不弹窗、不计数，上班自动恢复</small></span>
+        </label>
+        <div class="field">
+          <span class="field-label">界面皮肤</span>
+          <div id="skinSwitch" class="segmented segmented-sm skin-switch" role="group" aria-label="界面皮肤">
+            <button class="segment active" type="button" data-skin="aurora">极光</button>
+            <button class="segment" type="button" data-skin="neon">霓虹</button>
+            <button class="segment" type="button" data-skin="deepspace">深空</button>
+            <button class="segment" type="button" data-skin="dusk">薄暮</button>
+            <button class="segment" type="button" data-skin="forest">森屿</button>
+          </div>
+        </div>
+        <label class="switch-row">
+          <input id="launchAtLogin" type="checkbox">
+          <span>登录时自动启动</span>
+        </label>
+        <div class="digest-row">
+          <label class="switch-row">
+            <input id="dailyDigestEnabled" type="checkbox">
+            <span>每日战报自动提醒</span>
+          </label>
+          <label class="field digest-time" for="dailyDigestTime">
+            <span class="field-label">提醒时间</span>
+            <input id="dailyDigestTime" type="time">
+          </label>
+          <button id="previewDigestBtn" type="button" class="btn btn-secondary">预览</button>
+        </div>
+        <div class="digest-row">
+          <label class="switch-row">
+            <input id="focusFullscreenEnabled" type="checkbox">
+            <span>全屏专注提醒<small>到点覆盖屏幕，锁定期间不能操作，倒计时结束才能完成</small></span>
+          </label>
+          <label class="field focus-seconds" for="focusLockSeconds">
+            <span class="field-label">锁定秒数</span>
+            <input id="focusLockSeconds" type="number" min="3" max="120" step="1">
+          </label>
+          <button id="previewFocusBtn" type="button" class="btn btn-secondary">预览效果</button>
+        </div>
+        <button type="submit" class="btn btn-secondary settings-save">保存设置</button>
+      </form>
+    </details>
+    </div>
+  </main>
+
+  <!-- 新建 / 编辑提醒 -->
+  <div id="modalOverlay" class="modal-overlay" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-header">
+        <h2 id="modalTitle">新建提醒</h2>
+        <button id="closeModalBtn" type="button" class="icon-btn" aria-label="关闭">×</button>
+      </header>
+
+      <form id="reminderForm" class="modal-body">
+        <div class="field">
+          <label class="field-label" for="reminderName">事件名称</label>
+          <input id="reminderName" type="text" maxlength="60" placeholder="例如：喝水、会议、休息" required>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reminderDescription">描述 <span class="field-label-hint">可选</span></label>
+          <textarea id="reminderDescription" rows="2" maxlength="200" placeholder="补充一点说明"></textarea>
+        </div>
+
+        <div class="field">
+          <span class="field-label">提醒方式</span>
+          <div class="segmented segmented-sm" data-segmented="reminderMode" role="group" aria-label="提醒方式">
+            <button class="segment active" type="button" data-value="fixed">到点提醒</button>
+            <button class="segment" type="button" data-value="interval">间隔提醒</button>
+          </div>
+          <input id="reminderMode" type="hidden" value="fixed">
+        </div>
+
+        <div class="field">
+          <span class="field-label">优先级</span>
+          <div class="segmented segmented-sm" data-segmented="reminderPriority" role="group" aria-label="优先级">
+            <button class="segment" type="button" data-value="high"><i class="dot dot-high"></i>高</button>
+            <button class="segment active" type="button" data-value="medium"><i class="dot dot-medium"></i>中</button>
+            <button class="segment" type="button" data-value="low"><i class="dot dot-low"></i>低</button>
+          </div>
+          <input id="reminderPriority" type="hidden" value="medium">
+        </div>
+
+        <!-- 计量型目标：开启后列表行出现一键打卡 -->
+        <div class="field">
+          <label class="switch-row">
+            <input id="goalEnabled" type="checkbox">
+            <span>设定每日目标（计量打卡）</span>
+          </label>
+          <div id="goalFields" class="schedule-box" hidden>
+            <div class="field-row">
+              <label class="field" for="goalTarget">
+                <span class="field-label">目标值</span>
+                <input id="goalTarget" type="number" min="1" step="1" placeholder="例如 9">
+              </label>
+              <label class="field" for="goalUnit">
+                <span class="field-label">单位</span>
+                <input id="goalUnit" type="text" maxlength="8" placeholder="杯 / ml / 次">
+              </label>
+            </div>
+            <label class="field" for="goalStep">
+              <span class="field-label">每点一次增加</span>
+              <input id="goalStep" type="number" min="1" step="1" placeholder="例如 1">
+            </label>
+          </div>
+        </div>
+
+        <div id="fixedFields" class="schedule-box">
+          <div class="field-row">
+            <label class="field" for="scheduleType">
+              <span class="field-label">重复</span>
+              <select id="scheduleType">
+                <option value="once">指定日期时间</option>
+                <option value="daily">每天</option>
+                <option value="weekly">每周</option>
+                <option value="worktime">工作日</option>
+              </select>
+            </label>
+            <label class="field" id="weekdayField" for="weekday" hidden>
+              <span class="field-label">星期</span>
+              <select id="weekday">
+                <option value="1">周一</option>
+                <option value="2">周二</option>
+                <option value="3">周三</option>
+                <option value="4">周四</option>
+                <option value="5">周五</option>
+                <option value="6">周六</option>
+                <option value="0">周日</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field" id="dateField" for="reminderDate">
+              <span class="field-label">日期</span>
+              <input id="reminderDate" type="date">
+            </label>
+            <label class="field" id="timeField" for="reminderTime">
+              <span class="field-label">时间</span>
+              <input id="reminderTime" type="time">
+            </label>
+          </div>
+
+          <!-- 时间快捷片：一键填好日期与时间 -->
+          <div id="timeShortcuts" class="chips" role="group" aria-label="快捷时间">
+            <button class="chip" type="button" data-shortcut="in10">10 分钟后</button>
+            <button class="chip" type="button" data-shortcut="tonight">今晚 20:00</button>
+            <button class="chip" type="button" data-shortcut="tomorrow">明天 09:00</button>
+          </div>
+        </div>
+
+        <div id="intervalFields" class="schedule-box" hidden>
+          <div class="field-row">
+            <label class="field" for="customIntervalAmount">
+              <span class="field-label">每隔</span>
+              <input id="customIntervalAmount" type="number" min="1" step="1">
+            </label>
+            <label class="field" for="customIntervalUnit">
+              <span class="field-label">单位</span>
+              <select id="customIntervalUnit">
+                <option value="minutes">分钟</option>
+                <option value="hours">小时</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <p id="scheduleHint" class="field-hint">到指定时间触发提醒。</p>
+
+        <label class="switch-row">
+          <input id="active" type="checkbox">
+          <span>启用提醒</span>
+        </label>
+
+        <footer class="modal-footer">
+          <button id="cancelBtn" type="button" class="btn">取消</button>
+          <button type="submit" class="btn btn-primary">保存 <kbd>⌘↵</kbd></button>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <!-- 战报看板：按天回看打卡、提醒、完成率与每条提醒明细 -->
+  <div id="historyOverlay" class="modal-overlay" hidden>
+    <section class="modal history-modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <header class="modal-header">
+        <div>
+          <h2 id="historyTitle">战报看板</h2>
+          <p class="modal-subtitle">每一天的节奏，都留在这里</p>
+        </div>
+        <button id="closeHistoryBtn" type="button" class="icon-btn" aria-label="关闭">×</button>
+      </header>
+      <div class="history-body">
+        <div class="history-overview">
+          <div><span>累计打卡</span><strong id="historyTotalDone">0</strong></div>
+          <div><span>活跃天数</span><strong id="historyActiveDays">0</strong></div>
+          <div><span>最长连续</span><strong id="historyLongest">0 天</strong></div>
+          <div><span>平均完成率</span><strong id="historyAvgRate">—</strong></div>
+        </div>
+        <div class="history-controls">
+          <div id="historyRange" class="segmented segmented-sm" role="group" aria-label="看板范围">
+            <button class="segment active" type="button" data-range="7">近 7 天</button>
+            <button class="segment" type="button" data-range="14">近 14 天</button>
+            <button class="segment" type="button" data-range="30">近 30 天</button>
+          </div>
+          <span class="history-tip">点某一天看明细</span>
+        </div>
+        <div id="historyChart" class="history-chart" aria-hidden="true"></div>
+        <div class="history-table-head"><span>日期</span><span>完成 / 提醒</span><span>完成率</span></div>
+        <div id="historyRows" class="history-rows"></div>
+        <p id="historyFootnote" class="history-footnote"></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- 到点提醒：右下角通知卡，不阻断主界面操作 -->
+  <div id="dueStack" class="due-stack" aria-live="polite"></div>
+
+  <!-- 顶部轻提示：带图标，可选撤销操作 -->
+  <div id="toast" class="toast" role="status" hidden>
+    <span class="toast-icon" aria-hidden="true"></span>
+    <span class="toast-text"></span>
+    <button class="toast-action" type="button" hidden></button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

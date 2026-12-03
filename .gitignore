@@ -1,0 +1,19 @@
+# 依赖
+node_modules/
+
+# 构建产物（可用 npm run build:mac 复现）
+dist/
+
+# 本地开发壳 / 截图 / 分享包
+.dev-app/
+.screenshots/
+.trae-html-share-packages/
+
+# 本地备份快照
+.backup-before-*/
+
+# 工作区元数据与记忆（含本机环境信息，不外传）
+.workbuddy/
+
+# macOS
+.DS_Store
